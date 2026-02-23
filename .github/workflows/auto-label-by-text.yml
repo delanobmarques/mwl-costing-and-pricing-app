@@ -1,0 +1,29 @@
+name: Auto-label by title/body
+on:
+  issues:
+    types: [opened, edited]
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  text-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const isPR = !!context.payload.pull_request;
+            const item = isPR ? context.payload.pull_request : context.payload.issue;
+            const owner = context.repo.owner; const repo = context.repo.repo; const number = item.number;
+            const title = (item.title||"").toLowerCase(); const body = (item.body||"").toLowerCase();
+            const labels = new Set();
+            if (title.includes("urgent")||title.includes("[p0]")||body.includes("p0")) labels.add("priority:P0");
+            else if (title.includes("[p1]")||body.includes("p1")) labels.add("priority:P1");
+            if (title.includes("wip")||body.includes("work in progress")) labels.add("status:wip");
+            if (body.includes("sales & marketing")||body.includes("s&m as cost")) labels.add("area:pricing");
+            if (title.includes("ingredient")||body.includes("ingredient")) labels.add("area:ingredients");
+            if (title.includes("recipe")||body.includes("massa")||body.includes("recheio")) labels.add("area:recipes");
+            if (!labels.size) return; await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: Array.from(labels) });

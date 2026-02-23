@@ -1,0 +1,5 @@
+# .github/labeler.yml (referenced by auto-label-by-path)
+area:ingredients:
+  - "app/**/ingredients/**"
+area:recipes:
+  - "app/**/recipes/**"

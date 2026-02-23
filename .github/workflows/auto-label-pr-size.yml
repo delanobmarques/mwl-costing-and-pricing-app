@@ -1,0 +1,26 @@
+name: Auto-label PR size
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  pr-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const { data: files } = await github.rest.pulls.listFiles({ owner, repo, pull_number: pr.number, per_page: 100 });
+            let additions = 0, deletions = 0; for (const f of files) { additions += f.additions; deletions += f.deletions; }
+            const delta = additions + deletions;
+            const ranges = [ {n:"size:XS",m:10},{n:"size:S",m:50},{n:"size:M",m:250},{n:"size:L",m:500},{n:"size:XL",m:1000} ];
+            let label = "size:XXL"; for (const r of ranges) if (delta <= r.m) { label = r.n; break; }
+            const existing = (pr.labels||[]).map(l=>l.name).filter(n=>n.startsWith("size:"));
+            const toRemove = existing.filter(n=>n!==label);
+            if (toRemove.length) await github.rest.issues.removeLabels({ owner, repo, issue_number: pr.number, labels: toRemove });
+            await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [label] });

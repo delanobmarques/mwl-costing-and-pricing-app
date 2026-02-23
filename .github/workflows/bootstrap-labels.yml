@@ -1,0 +1,33 @@
+name: Bootstrap labels
+on:
+  workflow_dispatch:
+permissions:
+  issues: write
+  contents: read
+jobs:
+  create-labels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner; const repo = context.repo.repo;
+            const want = [
+              { name: "area:ingredients", color: "0e8a16" },
+              { name: "area:recipes", color: "1d76db" },
+              { name: "area:pricing", color: "5319e7" },
+              { name: "area:overheads", color: "fbca04" },
+              { name: "area:exports", color: "c2e0c6" },
+              { name: "area:dashboard", color: "0052cc" },
+              { name: "area:auth", color: "d73a4a" },
+              { name: "type:feature", color: "a2eeef" },
+              { name: "type:bug", color: "b60205" },
+              { name: "priority:P0", color: "b60205" },
+              { name: "priority:P1", color: "d93f0b" },
+              { name: "priority:P2", color: "fbca04" }
+            ];
+            for (const l of want) {
+              try { await github.rest.issues.getLabel({ owner, repo, name: l.name });
+                await github.rest.issues.updateLabel({ owner, repo, name: l.name, color: l.color });
+              } catch { await github.rest.issues.createLabel({ owner, repo, name: l.name, color: l.color }); }
+            }
